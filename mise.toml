@@ -1,0 +1,7 @@
+[dotfiles]
+# Keep the live link on the main checkout even when applying from a worktree.
+"~/.config/herdr-app" = { source = "~/dev/herdr/app", mode = "symlink" }
+
+[tasks.check]
+env = { HERDR_APP_HOME = "{{config_root}}/app" }
+run = "herdr-app check app/mods/mac-stats"

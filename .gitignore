@@ -1,12 +1,24 @@
-# Herdr stores its defaults and live state alongside personal files.
-/app/**
+# Herdr writes AGENTS.md, *.d.ts, frame/, icons/, themes/ and update notes.
+# Leave local state (data/, telemetry/, shared.json, view.json, window*.json,
+# installed.json, seen.json and the socket) and new app files out by default.
+/app/*
 !/app/keys.json
 !/app/settings.json
 !/app/programs.json
 !/app/AGENTS.local.md
+
+# Herdr ships main, terminals and win98. Clicks live in layouts/.state/.
 !/app/layouts/
+/app/layouts/*
 !/app/layouts/mac-stats.json
+
+# installed.json lists bundled mods. Add a line for each personal mod.
 !/app/mods/
+/app/mods/*
 !/app/mods/mac-stats/
-!/app/mods/mac-stats/main.js
-!/app/mods/mac-stats/mod.json
+
+# Herdr generates editor support files even in personal mods.
+/app/mods/*/gpui-kit.d.ts
+/app/mods/*/jsconfig.json
+node_modules/
+.DS_Store
