@@ -1,0 +1,12 @@
+# Herdr stores its defaults and live state alongside personal files.
+/app/**
+!/app/keys.json
+!/app/settings.json
+!/app/programs.json
+!/app/AGENTS.local.md
+!/app/layouts/
+!/app/layouts/mac-stats.json
+!/app/mods/
+!/app/mods/mac-stats/
+!/app/mods/mac-stats/main.js
+!/app/mods/mac-stats/mod.json
