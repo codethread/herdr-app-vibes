@@ -1,11 +1,30 @@
 # Herdr
 
-`~/.config/herdr-app` links to `~/dev/herdr/app`. Edits there are live.
-Run `mise run check` to check the personal mods and `herdr-app status` to inspect the running window.
+Review Git changes and follow an agent's explanation through several files.
+The `mac-stats` layout connects terminal links to both tools.
+
+## Try it on macOS
+
+From this checkout, make [walkthrough/hwalk.py](walkthrough/hwalk.py) available
+as `hwalk` on your PATH, keeping it beside its viewer files. For example, in
+Nushell with `~/.local/bin` on PATH, run the following once.
+
+```nu
+mkdir ~/.local/bin
+ln -s ($env.PWD | path join walkthrough hwalk.py) ~/.local/bin/hwalk
+```
+
+Launch Herdr with [app/](app/) as its app home and select **mac-stats** in
+Settings. This leaves your default app home in place.
+
+```nu
+with-env {HERDR_APP_HOME: ($env.PWD | path join app)} { herdr-app }
+```
+
+Run `mise run check` to check the mods and `herdr-app status` to inspect the running window.
 
 - Add personal layouts and mods to [`.gitignore`](.gitignore) with a `!` rule. Herdr lists its bundled files in `app/installed.json`.
-- Keep ignored files in the main checkout. `git clean -fdx` can delete live state.
-- On a fresh Mac, clone here and run `mise trust` and `mise dot apply ~/.config/herdr-app ~/.local/bin/hwalk` before first launch. Select `mac-stats` in Herdr.
+- Keep ignored files in any checkout used as an app home. `git clean -fdx` can delete live state.
 
 ## Git Review
 
@@ -107,10 +126,6 @@ cd ../herdr-experiment
 mise run check
 ```
 
-The check uses this worktree's `app/`. The live link stays on the main checkout.
-For a preview, launch Herdr from the worktree in Nushell and select `mac-stats`.
-The windows have separate app files and share Herdr Core terminals and spaces.
-
-```nu
-with-env {HERDR_APP_HOME: ($env.PWD | path join app)} { herdr-app }
-```
+The check uses this worktree's `app/`. To preview, run the launch command
+above from the worktree. Each window uses its own app files and shares Herdr
+Core terminals and spaces. The `hwalk` command follows the copy on PATH.
