@@ -1,11 +1,103 @@
 # Herdr
 
 `~/.config/herdr-app` links to `~/dev/herdr/app`. Edits there are live.
-Run `mise run check` to check the Mac stats mod and `herdr-app status` to inspect the running window.
+Run `mise run check` to check the personal mods and `herdr-app status` to inspect the running window.
 
 - Add personal layouts and mods to [`.gitignore`](.gitignore) with a `!` rule. Herdr lists its bundled files in `app/installed.json`.
 - Keep ignored files in the main checkout. `git clean -fdx` can delete live state.
-- On a fresh Mac, clone here and run `mise trust` and `mise dot apply ~/.config/herdr-app` before first launch. Select `mac-stats` in Herdr.
+- On a fresh Mac, clone here and run `mise trust` and `mise dot apply ~/.config/herdr-app ~/.local/bin/hwalk` before first launch. Select `mac-stats` in Herdr.
+
+## Git Review
+
+From a terminal in the repository, press **Cmd Shift P** and choose **Git Review**.
+The review opens in its own tab. Its file list compares HEAD to the working tree
+including untracked files. Choose **Staged**, **Unstaged** or **Last commit** from
+the comparison menu. Use the folder button to review another local checkout.
+
+| Key | Action |
+| --- | --- |
+| S | Switch between left/right and top/bottom. Both panes wrap and scroll together. |
+| F | Show or hide the changed files. |
+| ← / → | Previous or next file. |
+| J / K | Next or previous change. |
+| V | Toggle viewed in this tab. |
+| R | Refresh now. The active review also checks for changes every five seconds. |
+
+Click a line, then **Copy link** to point at it. Cmd-click a link in a Herdr
+terminal in the same checkout to open it. The `mac-stats` layout handles
+`review.localhost` locally. See [agent links](app/AGENTS.local.md) for the format.
+
+**Review with an agent.** A file link puts **From Claude Code** or the source
+program's name beside the diff. Click **Peek** to read the conversation over the
+diff. Close it to keep reviewing at the same line. The footer lists the live
+source terminal, agents in this folder and their reporting helpers, with
+blocked agents first. It shows titles, status, messages and progress when
+available. **Go to** switches to a terminal that has its own pane.
+
+An agent can mark a file and line for your attention with `hc label`. The dot
+in the file list and tick in the gutter follow its mark. Click the label by
+**Peek** to jump there. Live updates leave your selection alone. Shared folders
+can contain several agents' edits, so use a commit range for isolated review.
+
+The review is read-only. Syntax colors use lightweight token matching. Herdr
+limits command output to 8 MiB per call, including each file's patch.
+
+With Node 24, `mise x -- node --test tests/git-review.test.mjs` runs the
+Git, wrapping, activity and link tests. The Git tests use temporary repositories. The mod uses
+Herdr's JavaScript runtime and Git.
+
+## Code walkthroughs
+
+In a local Herdr terminal, run `hwalk demo`. Cmd-click a link in the output.
+Each viewer gets the same ordered excerpts and reasons. Close the viewer before
+trying the next one. **Cmd W closes the whole Herdr tab**, including the agent.
+
+| Viewer | Follow the explanation | Return |
+| --- | --- | --- |
+| Herdr | **J / K** moves between steps. **S** pairs or stacks them. **Source** or **Enter** opens the current file. | **Esc** returns to the steps. **×** or **Q** closes the walkthrough pane. |
+| Neovim | **n / p** moves between steps. **Enter** opens the source at the cursor. | **b** goes back. **q** closes the pane. |
+| Zed | The guide opens with source tabs in a new window. Press **⌘⇧V** for preview and click a heading. Long lines in preview scroll horizontally. | Select the preview tab or switch back to Herdr. |
+
+In Herdr, select an expression and click **Follow up**. The mod copies the
+selection and line reference, then focuses the terminal that captured it.
+With no selection it copies the reason for that step. Paste with **⌘V**, add
+your question and send when ready. The address and creation time identify a
+terminal, which may have changed programs since capture. When the terminal is
+gone or has no agent status, the pane offers **Copy ref** instead.
+
+### Ask an agent
+
+> Run hwalk --skill. Show me why this changed, from the caller to the decision.
+> Give me the Herdr link.
+
+Or create one yourself in this checkout.
+
+```nu
+hwalk new "How does Peek open?" "app/mods/git-review/activity-view.js:21-23" "The button passes the chosen address." "app/mods/git-review/main.js:188-190" "Herdr opens that terminal over the diff."
+```
+
+Use `hwalk new --open nvim …` to open immediately or `hwalk zed ID` to revisit
+an existing capture. Herdr and Neovim split beside the clicked terminal or
+the calling agent's pane. A direct launch without a pane creates a new tab.
+Zed can launch independently of Herdr.
+
+The [agent guide](walkthrough/guide.md) describes the input. An agent picks
+the ranges and writes the reasons. [hwalk](walkthrough/hwalk.py) reads those
+lines from the current checkout and saves a private snapshot under
+`~/Library/Caches/herdr-walk/ID/`. It holds up to 20 excerpts and 512 KiB
+from UTF-8 files up to 8 MiB. Links are local to this Mac and expire if the
+cache is removed. There is no web server. The [link handler](app/mods/walkthrough/link.js)
+only accepts a capture ID and viewer.
+
+The [native pane](app/mods/walkthrough/main.js) checks the cited lines when
+you choose Source, subject to Herdr's 1 MiB file limit. [Neovim](walkthrough/walk.lua)
+can follow a uniquely matching moved snippet and labels the new location.
+[Zed](walkthrough/zed_view.py) checks on launch and omits links for mismatched
+ranges. Reopen the guide after edits to recheck them.
+
+The CLI uses the Mac's Python 3.9+ and Git. Neovim runs without user config
+or plugins. Run `mise x -- python3 -B -m unittest discover -s tests` and
+`mise x -- node --test tests/walkthrough.test.mjs` for the walkthrough tests.
 
 ## Experiments
 

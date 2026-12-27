@@ -1,0 +1,11 @@
+{
+  "place": "none",
+  "focusable": true,
+  "overlay": { "width": 210, "height": 44 },
+  "palette": [
+    { "title": "Git Review", "group": "Git", "words": "changes diff compare source control", "command": "mod.open", "args": { "name": "git-review" } }
+  ],
+  "link_handlers": [
+    { "kind": "url", "pattern": "^https://review\\.localhost(?:[/?#]|$)" }
+  ]
+}

@@ -16,9 +16,13 @@
 !/app/mods/
 /app/mods/*
 !/app/mods/mac-stats/
+!/app/mods/git-review/
+!/app/mods/walkthrough/
 
 # Herdr generates editor support files even in personal mods.
 /app/mods/*/gpui-kit.d.ts
 /app/mods/*/jsconfig.json
 node_modules/
 .DS_Store
+
+__pycache__/

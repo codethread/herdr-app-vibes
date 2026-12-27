@@ -269,8 +269,12 @@
         {
           "id": "mac-stats",
           "type": "block",
-          "content": { "mod": "mac-stats" },
-          "size": { "px": 92 }
+          "content": {
+            "mod": "mac-stats"
+          },
+          "size": {
+            "px": 92
+          }
         },
         {
           "id": "sidebar-footer",
@@ -447,5 +451,9 @@
     12,
     16
   ],
-  "preview": "mods/sheet-tabs/preview.svg"
+  "preview": "mods/sheet-tabs/preview.svg",
+  "link_handlers": [
+    "git-review",
+    "walkthrough"
+  ]
 }
