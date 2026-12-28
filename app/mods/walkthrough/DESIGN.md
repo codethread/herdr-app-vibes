@@ -1,7 +1,7 @@
 # Scrolling over code
 
 Herdr 0.1.21’s native `Editor` captures wheel events to scroll past the last line.
-[`snippetView`](./main.js#L30) uses an invisible `Textarea` to measure wrapped code,
+[`snippetView`](./main.js) uses an invisible `Textarea` to measure wrapped code,
 then sizes the editor to include that extra space and clips it away. This keeps
 syntax highlighting and selection while the whole walkthrough scrolls.
 

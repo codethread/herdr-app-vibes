@@ -87,7 +87,7 @@ export default class Walkthrough extends View {
     this.current?.release();
     this.current = null;
     this.index = Math.max(0, Math.min(i, this.walk.steps.length - 1));
-    this.scroll.scroll_to_item(Math.floor(this.index / this.columns));
+    this.scroll.scroll_to_item(this.index);
     this.handle.focus();
   }
 
@@ -127,7 +127,6 @@ export default class Walkthrough extends View {
     switch (e.keystroke) {
       case "j": case "right": this.select(this.index + 1); break;
       case "k": case "left": this.select(this.index - 1); break;
-      case "s": this.pair = this.columns === 1; this.select(this.index); break;
       case "enter": this.context(this.index, cx); break;
       case "q": this.dismiss(); break;
       case "escape": this.select(this.index); break;
@@ -136,14 +135,8 @@ export default class Walkthrough extends View {
     cx.stop_propagation(); cx.notify();
   }
 
-  get columns() {
-    return this.walk.steps.length > 1 && (this.pair ?? this.width >= 980) ? 2 : 1;
-  }
-
   step(t, i, source) {
     const step = this.walk.steps[i], active = i === this.index;
-    const paired = this.columns === 2 && (i % 2 === 1 || i + 1 < this.walk.steps.length);
-    const width = paired ? this.width / 2 : this.width;
     const pick = (_, cx) => { this.index = i; this.handle.focus(); cx.notify(); };
     const header = row().gap(7)
       .child(div().flex_none().text_color(active ? t.ansi4 : t.muted).font_semibold()
@@ -154,9 +147,9 @@ export default class Walkthrough extends View {
       .child(button("context" + i, "Source", "View this range in the current file  ·  Enter", cx => this.context(i, cx)))
       .child(button("copy" + i, source?.status ? "Follow up" : "Copy ref", source?.status ?
         "Copy step or selection and return to " + source.address : "Copy step or selection for a follow-up", cx => this.followUp(i, cx)));
-    const narrow = width < 390;
+    const narrow = this.width < 390;
     if (!narrow) header.child(tools);
-    return v_flex().id("step" + i).min_w(0).flex_1().gap(7).px(14).py(12)
+    return v_flex().id("step" + i).w_full().flex_none().gap(7).px(14).py(12)
       .border_b(1).border_color(t.border)
       .child(header)
       .when(narrow, el => el.child(tools))
@@ -179,7 +172,7 @@ export default class Walkthrough extends View {
     if (!this.walk) return view.p(16).child(this.message || "Loading walkthrough…");
     const { title, root, steps, origin } = this.walk;
     const source = liveSource(origin, terminals());
-    const n = steps.length, cols = this.columns;
+    const n = steps.length;
     view.child(row().px(12).py(7).gap(4).border_b(1).border_color(t.border)
       .child(div().flex_1().min_w(0).font_semibold().text_size(15).child(title))
       .when(n > 1, el => el
@@ -196,19 +189,14 @@ export default class Walkthrough extends View {
         .child(Editor.new(this.current).flex_1().min_h(0).text_size(fontSize));
     } else {
       const body = v_flex().id("steps").flex_1().min_h(0).overflow_y_scrollbar().track_scroll(this.scroll);
-      for (let i = 0; i < n; i += cols) {
-        body.child(row().items_stretch().child(this.step(t, i, source))
-          .when(cols === 2 && i + 1 < n, el => el.child(this.step(t, i + 1, source))));
-      }
+      for (let i = 0; i < n; i++) body.child(this.step(t, i, source));
       view.child(body);
     }
     return view.child(row().bg(t.chrome).gap(6).px(10).py(3).border_t(1).border_color(t.border)
       .child(div().text_size(11).text_color(t.muted).flex_1().min_w(0).truncate()
         .child(root.split("/").pop() + "  ·  Snapshot" + (source ?
           "  ·  " + [source.address, source.status].filter(Boolean).join("  ") : origin ? "  ·  Terminal closed" : "")))
-      .when(n > 1 && !this.current, el => el
-        .when(this.width > 430, e => e.child(div().text_size(11).text_color(t.dim).child("J / K   Step")))
-        .child(button("layout", cols === 1 ? "Side by side" : "Stack", "Switch layout  ·  S",
-          () => { this.pair = cols === 1; this.select(this.index); }))));
+      .when(n > 1 && !this.current && this.width > 430, el =>
+        el.child(div().text_size(11).text_color(t.dim).child("J / K   Step"))));
   }
 }
