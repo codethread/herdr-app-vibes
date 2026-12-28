@@ -77,7 +77,11 @@ trying the next one. **Cmd W closes the whole Herdr tab**, including the agent.
 | Neovim | **n / p** moves between steps. **Enter** opens the source at the cursor. | **b** goes back. **q** closes the pane. |
 | Zed | The guide opens with source tabs in a new window. Press **⌘⇧V** for preview and click a heading. Long lines in preview scroll horizontally. | Select the preview tab or switch back to Herdr. |
 
-In Herdr, select an expression and click **Follow up**. The mod copies the
+In Herdr, each snippet wraps to fit its column and the whole walkthrough
+scrolls together. Snippets use subtle highlights for keywords and strings.
+Choose **Source** for a full editor with syntax colors and line numbers.
+
+Select an expression in a snippet and click **Follow up**. The mod copies the
 selection and line reference, then focuses the terminal that captured it.
 With no selection it copies the reason for that step. Paste with **⌘V**, add
 your question and send when ready. The address and creation time identify a

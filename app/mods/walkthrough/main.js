@@ -1,18 +1,18 @@
 import { View, div } from "gpui-kit";
-import { h_flex, v_flex, Editor, EditorState, ScrollHandle } from "gpui-base";
+import { h_flex, v_flex, Editor, EditorState, ScrollHandle, TextView } from "gpui-base";
 import { checking, home, nextCommand, notify, panes, props, readTextFile, run,
   settings, terminals, theme } from "herdr";
-import { liveSource, sourceRange, reference } from "./model.js";
+import { liveSource, sourceRange, reference, snippet, snippetRange } from "./model.js";
 
 const row = () => h_flex().w_full().items_center().flex_none();
 const range = s => s.path + ":" + s.start + (s.end === s.start ? "" : "–" + s.end);
 const language = { mjs: "js", jsx: "js", ts: "js", tsx: "js", jsonc: "json", toml: "yaml" };
 const fontSize = 13;
 
-function editor(step, value, full = false) {
+function sourceEditor(step, value) {
   const t = theme(), ext = step.path.split(".").pop().toLowerCase();
   return EditorState.new({ value, language: language[ext] || ext, font_size: fontSize,
-    readonly: true, soft_wrap: true, line_numbers: full, folding: false,
+    readonly: true, soft_wrap: true, line_numbers: true, folding: false,
     syntax: { keyword: t.ansi5, string: t.ansi2, comment: t.dim,
       function: t.ansi4, type: t.ansi3, number: t.ansi1, constant: t.ansi6 } });
 }
@@ -45,11 +45,7 @@ export default class Walkthrough extends View {
         const raw = await readTextFile(home() + "/Library/Caches/herdr-walk/" + this.key + "/walk.json");
         const data = raw && JSON.parse(raw);
         if (data?.version !== 1 || !data.steps?.length) throw Error("Missing capture");
-        this.snippets = data.steps.map((step, i) => {
-          const state = editor(step, step.code);
-          state.on("focus", (_, cx) => { this.index = i; cx.notify(); });
-          return state;
-        });
+        this.snippets = data.steps.map(snippet);
         this.walk = data;
       } catch {
         this.message = "This walkthrough is unavailable. Ask the agent for a fresh link.";
@@ -75,7 +71,7 @@ export default class Walkthrough extends View {
         if (this.index !== i || this.current) return;
         const match = file != null && sourceRange(file, step);
         if (!match) throw Error("The lines changed or the file moved. Showing the captured code.");
-        this.current = editor(step, match.value, true);
+        this.current = sourceEditor(step, match.value);
         this.current.set_selected_range(match.selection);
       } catch (err) {
         notify({ title: "Cannot show current file", body: err.message || String(err), level: "warning" });
@@ -86,7 +82,9 @@ export default class Walkthrough extends View {
 
   followUp(i, cx) {
     const source = liveSource(this.walk.origin, terminals());
-    cx.write_to_clipboard(reference(this.walk, i, this.snippets[i].selected_range()));
+    const block = this.snippets[i];
+    cx.write_to_clipboard(reference(this.walk, i, block.pressed ?? block.selection));
+    block.pressed = null;
     notify({ title: "Step copied", body: source?.status ? "Paste it with your question." : "", timeout: 1800 });
     if (source?.status) run(panes().some(p => p.terminal === source.address) ? "pane.focus" : "terminal.peek",
       { terminal: source.address });
@@ -119,11 +117,15 @@ export default class Walkthrough extends View {
     const step = this.walk.steps[i], active = i === this.index;
     const paired = this.columns === 2 && (i % 2 === 1 || i + 1 < this.walk.steps.length);
     const width = paired ? this.width / 2 : this.width;
-    // Give short excerpts their natural space. Larger blocks scroll in the native editor.
-    const cols = Math.max(10, Math.floor((width - 58) / (fontSize * 0.62)));
-    const rows = step.code.split("\n").reduce((sum, line) =>
-      sum + Math.max(1, Math.ceil(line.replace(/\t/g, "    ").length / cols)), 0);
-    const codeHeight = Math.min(480, 16 + rows * 21);
+    const block = this.snippets[i];
+    const code = TextView.markdown("snippet" + i, block.markdown)
+      .w_full().min_w(0).raw_html(false).selectable(true).scrollable(false)
+      .on_selection_change((selection, cx) => {
+        block.selection = snippetRange(block, selection?.range);
+        if (selection && this.index !== i) { this.index = i; cx.notify(); }
+      });
+    for (const { start, end, color } of block.highlights)
+      code.highlight_range(start, end, t[color] + "20");
     const pick = (_, cx) => { this.index = i; this.handle.focus(); cx.notify(); };
     const header = row().gap(7)
       .child(div().flex_none().text_color(active ? t.ansi4 : t.muted).font_semibold()
@@ -133,7 +135,9 @@ export default class Walkthrough extends View {
     const tools = h_flex().flex_none().gap(3)
       .child(button("context" + i, "Source", "View this range in the current file  ·  Enter", cx => this.context(i, cx)))
       .child(button("copy" + i, source?.status ? "Follow up" : "Copy ref", source?.status ?
-        "Copy step or selection and return to " + source.address : "Copy step or selection for a follow-up", cx => this.followUp(i, cx)));
+        "Copy step or selection and return to " + source.address : "Copy step or selection for a follow-up", cx => this.followUp(i, cx))
+        // Pressing a button may clear the native selection before the click fires.
+        .on_mouse_down("left", () => { block.pressed = block.selection; }));
     const narrow = width < 390;
     if (!narrow) header.child(tools);
     return v_flex().id("step" + i).min_w(0).flex_1().gap(7).px(14).py(12)
@@ -141,9 +145,10 @@ export default class Walkthrough extends View {
       .child(header)
       .when(narrow, el => el.child(tools))
       .child(div().w_full().line_height(1.45).text_size(14).on_click(pick).child(step.why))
-      .child(div().w_full().h(codeHeight).flex_none().rounded(5).bg(t.surface)
-        .border_l(2).border_color(active ? t.ansi4 : t.input).overflow_hidden()
-        .child(Editor.new(this.snippets[i]).size_full().text_size(fontSize)));
+      .child(div().id("code" + i).w_full().min_w(0).flex_none()
+        .border_l(2).border_color(active ? t.ansi4 : t.input)
+        .on_mouse_down("left", (_, cx) => { this.index = i; cx.notify(); })
+        .child(code));
   }
 
   render() {
