@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -8,6 +8,43 @@ import { parseLink, makeLink } from "../app/mods/git-review/links.js";
 import { wrap, parsePatch, reflow, nearestRow } from "../app/mods/git-review/diff.js";
 import { repository } from "../app/mods/git-review/git.js";
 import { activity, originOf, pointer } from "../app/mods/git-review/activity.js";
+import { remember, reviewPanel } from "../app/mods/git-review/panel-model.js";
+
+test("Review shares the right panel with Files and Changes", () => {
+  const root = JSON.parse(readFileSync(new URL("../app/layouts/mac-stats.json", import.meta.url)));
+  const work = root.children.find(c => c.id === "work");
+  const header = work.children.find(c => c.id === "work-header");
+  assert.equal(header.children[0].content.mod, "sheet-tabs");
+  assert.deepEqual(header.children[1].content, { mod: "git-review", props: { toggle: true } });
+  const sheet = work.children.find(c => c.id === "work-body").children.find(c => c.id === "sheet");
+  const panel = sheet.children.find(c => c.id === "panel");
+  const stack = panel.children.find(c => c.id === "panel-body");
+  assert.deepEqual(stack.children.map(c => c.id), ["files", "changes", "review"]);
+  assert.equal(reviewPanel(root), "hidden");
+  panel.hidden = false;
+  for (const id of ["changes", "review", "files"]) {
+    stack.active = id;
+    assert.equal(reviewPanel(root), id === "review" ? "visible" : "hidden");
+  }
+  stack.children.pop();
+  assert.equal(reviewPanel(root), null);
+});
+
+test("tab navigation remembers a deleted line and origin without retaining patches", () => {
+  const origin = { terminal: "t1", created: 7 };
+  const view = { target: { mode: "staged" }, cwd: "/repo", on: "mac", origin,
+    file: { path: "a.js" }, selected: 0, patch: { rows: [{ a: { number: 19 } }] },
+    viewed: new Map([["b.js", "hash"]]), context: 3, link: null };
+  const saved = remember(view);
+  assert.equal(saved.mode, "staged");
+  assert.equal(saved.origin, origin);
+  assert.equal(saved.file, "a.js");
+  assert.equal(saved.line, 19);
+  assert.equal(saved.side, "before");
+  assert.equal(saved.viewed.get("b.js"), "hash");
+  assert.equal("patch" in saved, false);
+  assert.equal(remember({ requested: "b.js", line: 4 }).line, 4);
+});
 
 function repo(t) {
   const root = mkdtempSync(join(tmpdir(), "review-test-"));

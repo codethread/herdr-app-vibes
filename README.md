@@ -28,10 +28,15 @@ Run `mise run check` to check the mods and `herdr-app status` to inspect the run
 
 ## Git Review
 
-From a terminal in the repository, press **Cmd Shift P** and choose **Git Review**.
-The review opens in its own tab. Its file list compares HEAD to the working tree
-including untracked files. Choose **Staged**, **Unstaged** or **Last commit** from
-the comparison menu. Use the folder button to review another local checkout.
+In the mac-stats layout, click **Review** beside **Files** and **Changes** to
+toggle the right panel. **Cmd Shift P → Git Review** and Cmd-clicking a review
+link open the same panel. Click the diff to use its keyboard shortcuts.
+Switching agent tabs restores each tab’s comparison, file and viewed marks
+while the panel is loaded. Layouts without a Review panel use a separate tab.
+
+The file list compares HEAD to the working tree including untracked files.
+Choose **Staged**, **Unstaged** or **Last commit** from the comparison menu.
+Use the folder button to review another local checkout in place.
 
 | Key | Action |
 | --- | --- |
@@ -102,7 +107,7 @@ gone or has no agent status, the pane offers **Copy ref** instead.
 Or create one yourself in this checkout.
 
 ```nu
-hwalk new "How does Peek open?" "app/mods/git-review/activity-view.js:21-23" "The button passes the chosen address." "app/mods/git-review/main.js:188-190" "Herdr opens that terminal over the diff."
+hwalk new "How does Peek open?" "app/mods/git-review/activity-view.js:21-23" "The button passes the chosen address." "app/mods/git-review/main.js:237-239" "Herdr opens that terminal over the diff."
 ```
 
 Use `hwalk new --open nvim …` to open immediately or `hwalk zed ID` to revisit

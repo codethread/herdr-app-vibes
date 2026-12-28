@@ -15,7 +15,7 @@ CACHE = Path.home() / "Library/Caches/herdr-walk"
 VIEWERS = ("herdr", "nvim", "zed")
 DEMO = (
     "How does Peek find the right terminal?",
-    "app/mods/git-review/link.js:10-15",
+    "app/mods/git-review/link.js:9-13",
     "A click gives us two separate facts. The folder tells Git where to look. The terminal tells Peek where to return.",
     "app/mods/git-review/activity.js:3-7",
     "originOf saves the terminal address and its creation time. Two agents can share a checkout and still have different origins.",
@@ -25,7 +25,7 @@ DEMO = (
     "There is one exception. A file mark takes priority, so another agent can become the target even if you followed the original link.",
     "app/mods/git-review/activity-view.js:20-23",
     "The button uses the address of the selected person. The tooltip shows you that address before you click.",
-    "app/mods/git-review/main.js:188-190",
+    "app/mods/git-review/main.js:237-239",
     "Herdr opens that terminal over the diff. The review stays in place while you read the conversation.",
 )
 

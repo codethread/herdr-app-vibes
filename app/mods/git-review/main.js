@@ -5,6 +5,8 @@ import { agents, checking, closeOverlay, exec, focused, nextCommand, notify, pan
 import { activity, originOf, pointer } from "./activity.js";
 import { activityMenu, fileActivity, markDot, markTip } from "./activity-view.js";
 import { repository } from "./git.js";
+import { openReview, showingReview, takeRequest } from "./panel.js";
+import { remember } from "./panel-model.js";
 import { parsePatch, reflow, nearestRow } from "./diff.js";
 import { makeLink, modes } from "./links.js";
 import { icon, glyph, row, space, label, separator, button, counts, pathLabel, fileLabel, comparison } from "./view.js";
@@ -18,21 +20,36 @@ const statuses = {
   "?": ["U", "ansi2", "Untracked"],
 };
 
+function currentSource() {
+  const space = spaces().find(s => s.active), f = focused();
+  const pane = f?.pane && panes().find(p => p.pane === f.pane);
+  return { cwd: pane?.cwd || f?.cwd || space?.folder, on: space?.machine ?? null,
+    origin: originOf(f?.terminal, "Opened from", terminals()) };
+}
+
+function toggleButton(t) {
+  const on = showingReview();
+  return h_flex().size_full().items_center().child(h_flex().id("panel-review")
+    .h(28).px(9).gap(6).items_center().rounded(7).cursor_pointer()
+    .accessibility_label("Git Review").tooltip("Git Review").text_size(12.5)
+    .when(on, el => el.bg(t.selected)).text_color(on ? t.foreground : t.muted)
+    .hover(s => s.bg(t.hover)).on_click(() => {
+      if (on) run("layout.hide", { id: "panel" });
+      else openReview();
+    }).child(icon("git-compare", 14)).child("Review"));
+}
+
 export default class Review extends View {
   init(_, cx) {
     const p = props() || {};
-    const active = spaces().find(s => s.active);
-    const cwd = p.cwd || focused()?.cwd || active?.folder;
-    const on = p.on !== undefined ? p.on : active?.machine ?? null;
-    // The palette first opens a launcher to capture *the terminal's* directory
-    // before focus moves to a tab. Pin that directory for the lifetime of the tab.
+    if (p.toggle) { this.toggle = true; return; }
     if (p.overlay && !checking()) {
       this.launch = true;
-      const origin = originOf(focused()?.terminal, "Opened from", terminals());
+      const source = focused(), target = currentSource();
       cx.spawn(async cx => {
         await cx.sleep(1);
         closeOverlay(p.overlay);
-        run("tab.new", { name: "Git Review", mod: "git-review", props: { cwd, on, origin } });
+        openReview(target, source);
       });
       return;
     }
@@ -40,32 +57,64 @@ export default class Review extends View {
     this.scroll = VirtualListScrollHandle.new();
     this.list = ScrollHandle.new();
     this.width = 750; this.height = 720;
-    this.target = { mode: p.mode || "all", base: p.base, head: p.head };
-    this.requested = p.file;
-    this.line = p.line;
-    this.side = p.side;
-    this.link = p.file && p.origin ? p : null;
-    this.context = 3;
     this.stacked = shared(preference);
-    this.viewed = new Map();
-    this.files = [];
     this.generation = 0;
-    this.origin = p.origin;
-    this.on = on;
-    this.git = repository(exec, cwd, on);
-    if (checking()) return;
-    this.tab = focused()?.tab;
-    this.handle.focus();
+    this.files = [];
+    this.viewed = new Map();
+    this.panel = p.panel;
+    if (this.panel) this.saved = new Map();
+    if (checking()) { this.target = { mode: "all" }; return; }
+    if (!this.panel) {
+      this.tab = focused()?.tab;
+      this.load(p.cwd ? p : currentSource(), cx);
+      this.handle.focus();
+    }
     cx.spawn(async cx => {
       for (;;) if (await nextCommand() === "focus") {
         this.handle.focus();
         cx.notify();
       }
     });
-    this.refresh(cx);
     cx.timer.every(5000, cx => {
-      if (window()?.visible && focused()?.tab === this.tab && !this.busy) this.refresh(cx, true);
+      if (this.git && window()?.visible && focused()?.tab === this.tab && !this.busy &&
+          (!this.panel || showingReview())) this.refresh(cx, true);
     });
+  }
+
+  // The panel is one retained layout block. Remember navigation per tab,
+  // but only keep the current patch and its Git commands in memory.
+  syncPanel(cx) {
+    const tab = focused()?.tab;
+    if (!tab || !showingReview()) return;
+    const request = takeRequest(tab);
+    if (this.tab === tab && !request) return;
+    if (this.tab && this.tab !== tab) {
+      this.saved.set(this.tab, remember(this));
+      const live = new Set(spaces().flatMap(s => s.tabs.map(t => t.id)));
+      for (const id of this.saved.keys()) if (!live.has(id)) this.saved.delete(id);
+    }
+    this.tab = tab;
+    this.load(request ?? this.saved.get(tab) ?? currentSource(), cx);
+  }
+
+  load(p, cx) {
+    this.target = { mode: p.mode || "all", base: p.base, head: p.head };
+    this.requested = p.file;
+    this.line = p.line;
+    this.side = p.side;
+    this.link = p.link !== undefined ? p.link : p.file && p.origin ? p : null;
+    this.context = p.context ?? 3;
+    this.viewed = p.viewed ?? new Map();
+    this.origin = p.origin;
+    this.cwd = p.cwd;
+    this.on = p.on;
+    this.git = repository(exec, p.cwd, p.on);
+    this.files = [];
+    this.file = this.patch = this.raw = this.repo = this.data = null;
+    this.menu = this.activityOpen = false;
+    this.error = this.problem = this.notice = this.selected = null;
+    this.hunk = 0;
+    this.refresh(cx);
   }
 
   refresh(cx, auto = false) {
@@ -240,7 +289,7 @@ export default class Review extends View {
   choose(cx) {
     cx.spawn(async cx => {
       const cwd = await pickFolder({ prompt: "Review Git repository" });
-      if (cwd) run("tab.new", { name: "Git Review", mod: "git-review", props: { cwd, on: null } });
+      if (cwd) this.load({ cwd, on: null }, cx);
     });
   }
 
@@ -387,7 +436,7 @@ export default class Review extends View {
     const name = repo?.root.split("/").pop() || "Open repository…";
     const nameWidth = Math.min(w * 0.3, name.length * 7 + 4);
     const seen = this.files.filter(f => this.viewed.has(f.path)).length;
-    const activity = w >= 400, hints = w - nameWidth > 1050;
+    const activity = w >= 320, hints = w - nameWidth > 1050;
     const progress = w - nameWidth >= 515 && this.files.length > 0, context = w - nameWidth >= 390 && !!this.file;
     const used = 90 + nameWidth + (activity ? (w >= 600 ? 169 : 105) : 0) + (hints ? 215 : 0) + (progress ? 105 : 0) + (context ? 105 : 0);
     const small = (...args) => button(t, ...args).min_h(18).text_size(11);
@@ -405,8 +454,13 @@ export default class Review extends View {
       }).child(this.context + " context lines")));
   }
 
-  render() {
+  render(cx) {
+    if (this.toggle) return toggleButton(theme());
     if (this.launch) return div().p(10).child("Opening Git Review…");
+    if (this.panel && !checking()) {
+      this.syncPanel(cx);
+      if (!this.target) return div();
+    }
     if (this.afterPeek && focused()?.pane) {
       this.afterPeek();
       this.afterPeek = null;

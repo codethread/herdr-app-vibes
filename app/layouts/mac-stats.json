@@ -302,28 +302,28 @@
       "type": "column",
       "children": [
         {
-          "id": "tabs",
-          "type": "block",
-          "content": {
-            "mod": "sheet-tabs"
-          },
-          "size": {
-            "px": 46
-          },
-          "window_drag": true
+          "id": "work-header",
+          "type": "row",
+          "size": { "px": 46 },
+          "resizable": false,
+          "children": [
+            {
+              "id": "tabs",
+              "type": "block",
+              "content": { "mod": "sheet-tabs" },
+              "window_drag": true
+            },
+            {
+              "id": "review-toggle",
+              "type": "block",
+              "size": { "px": 92 },
+              "content": { "mod": "git-review", "props": { "toggle": true } }
+            }
+          ]
         },
         {
           "id": "work-body",
           "type": "row",
-          "floating": [
-            {
-              "id": "walkthroughs",
-              "content": { "mod": "walkthrough", "props": { "drawer": true } },
-              "edge": "right",
-              "align": "center",
-              "peek": 32
-            }
-          ],
           "children": [
             {
               "id": "sheet-left-margin",
@@ -341,6 +341,15 @@
                 {
                   "id": "main",
                   "type": "block",
+                  "floating": [
+                    {
+                      "id": "walkthroughs",
+                      "content": { "mod": "walkthrough", "props": { "drawer": true } },
+                      "edge": "right",
+                      "align": "center",
+                      "peek": 32
+                    }
+                  ],
                   "content": {
                     "tab": "active",
                     "pane": {
@@ -395,6 +404,11 @@
                               "bare": true
                             }
                           }
+                        },
+                        {
+                          "id": "review",
+                          "type": "block",
+                          "content": { "mod": "git-review", "props": { "panel": true } }
                         }
                       ],
                       "active": "files"
