@@ -1,20 +1,45 @@
 import { View, div } from "gpui-kit";
-import { h_flex, v_flex, Editor, EditorState, ScrollHandle, TextView } from "gpui-base";
+import { h_flex, v_flex, Editor, EditorState, ScrollHandle, Textarea, TextareaState } from "gpui-base";
 import { checking, home, nextCommand, notify, panes, props, readTextFile, run,
   settings, terminals, theme } from "herdr";
-import { liveSource, sourceRange, reference, snippet, snippetRange } from "./model.js";
+import { liveSource, sourceRange, reference } from "./model.js";
 
 const row = () => h_flex().w_full().items_center().flex_none();
 const range = s => s.path + ":" + s.start + (s.end === s.start ? "" : "–" + s.end);
 const language = { mjs: "js", jsx: "js", ts: "js", tsx: "js", jsonc: "json", toml: "yaml" };
 const fontSize = 13;
+const snippetFont = "Menlo", lineHeight = 1.6;
 
-function sourceEditor(step, value) {
+function editor(step, value, full = false) {
   const t = theme(), ext = step.path.split(".").pop().toLowerCase();
   return EditorState.new({ value, language: language[ext] || ext, font_size: fontSize,
-    readonly: true, soft_wrap: true, line_numbers: true, folding: false,
+    font_family: full ? undefined : snippetFont,
+    readonly: true, soft_wrap: true, line_numbers: full, folding: false,
     syntax: { keyword: t.ansi5, string: t.ansi2, comment: t.dim,
       function: t.ansi4, type: t.ansi3, number: t.ansi1, constant: t.ansi6 } });
+}
+
+// Herdr 0.1.21 uses the same wrap engine for both controls. Only Textarea
+// can grow to fit, so let it size the box without painting or taking input.
+function snippet(step) {
+  const measure = TextareaState.new({ value: step.code });
+  measure.set_auto_grow(step.end - step.start + 1, step.code.length + 1);
+  return { measure, code: editor(step, step.code) };
+}
+
+function snippetView({ measure, code }, i) {
+  // Even without line numbers, Editor reserves a 6 px gutter before app zoom.
+  const gutter = 6 / (settings().zoom || 1);
+  // The editor adds half a viewport (at least three rows) after the code.
+  // Fit that space inside the editor, clipping it outside the measured box.
+  // With no vertical overflow, wheel events reach the enclosing step list.
+  return div().id("snippet" + i).relative().w_full().flex_none().overflow_hidden()
+    .on_size_change((_, cx) => cx.notify()) // Reflow once native wrapping settles.
+    .child(Textarea.new(measure).invisible().w_full().pr(gutter)
+      .font_family(snippetFont).text_size(fontSize).line_height(lineHeight))
+    .child(Editor.new(code).absolute().top(0).left(0).w_full()
+      .h("200%").min_h(Math.ceil(6 * fontSize * lineHeight))
+      .text_size(fontSize).line_height(lineHeight));
 }
 
 function button(id, label, tip, action) {
@@ -45,7 +70,11 @@ export default class Walkthrough extends View {
         const raw = await readTextFile(home() + "/Library/Caches/herdr-walk/" + this.key + "/walk.json");
         const data = raw && JSON.parse(raw);
         if (data?.version !== 1 || !data.steps?.length) throw Error("Missing capture");
-        this.snippets = data.steps.map(snippet);
+        this.snippets = data.steps.map((step, i) => {
+          const block = snippet(step);
+          block.code.on("focus", (_, cx) => { this.index = i; cx.notify(); });
+          return block;
+        });
         this.walk = data;
       } catch {
         this.message = "This walkthrough is unavailable. Ask the agent for a fresh link.";
@@ -71,7 +100,7 @@ export default class Walkthrough extends View {
         if (this.index !== i || this.current) return;
         const match = file != null && sourceRange(file, step);
         if (!match) throw Error("The lines changed or the file moved. Showing the captured code.");
-        this.current = sourceEditor(step, match.value);
+        this.current = editor(step, match.value, true);
         this.current.set_selected_range(match.selection);
       } catch (err) {
         notify({ title: "Cannot show current file", body: err.message || String(err), level: "warning" });
@@ -82,9 +111,7 @@ export default class Walkthrough extends View {
 
   followUp(i, cx) {
     const source = liveSource(this.walk.origin, terminals());
-    const block = this.snippets[i];
-    cx.write_to_clipboard(reference(this.walk, i, block.pressed ?? block.selection));
-    block.pressed = null;
+    cx.write_to_clipboard(reference(this.walk, i, this.snippets[i].code.selected_range()));
     notify({ title: "Step copied", body: source?.status ? "Paste it with your question." : "", timeout: 1800 });
     if (source?.status) run(panes().some(p => p.terminal === source.address) ? "pane.focus" : "terminal.peek",
       { terminal: source.address });
@@ -117,15 +144,6 @@ export default class Walkthrough extends View {
     const step = this.walk.steps[i], active = i === this.index;
     const paired = this.columns === 2 && (i % 2 === 1 || i + 1 < this.walk.steps.length);
     const width = paired ? this.width / 2 : this.width;
-    const block = this.snippets[i];
-    const code = TextView.markdown("snippet" + i, block.markdown)
-      .w_full().min_w(0).raw_html(false).selectable(true).scrollable(false)
-      .on_selection_change((selection, cx) => {
-        block.selection = snippetRange(block, selection?.range);
-        if (selection && this.index !== i) { this.index = i; cx.notify(); }
-      });
-    for (const { start, end, color } of block.highlights)
-      code.highlight_range(start, end, t[color] + "20");
     const pick = (_, cx) => { this.index = i; this.handle.focus(); cx.notify(); };
     const header = row().gap(7)
       .child(div().flex_none().text_color(active ? t.ansi4 : t.muted).font_semibold()
@@ -135,9 +153,7 @@ export default class Walkthrough extends View {
     const tools = h_flex().flex_none().gap(3)
       .child(button("context" + i, "Source", "View this range in the current file  ·  Enter", cx => this.context(i, cx)))
       .child(button("copy" + i, source?.status ? "Follow up" : "Copy ref", source?.status ?
-        "Copy step or selection and return to " + source.address : "Copy step or selection for a follow-up", cx => this.followUp(i, cx))
-        // Pressing a button may clear the native selection before the click fires.
-        .on_mouse_down("left", () => { block.pressed = block.selection; }));
+        "Copy step or selection and return to " + source.address : "Copy step or selection for a follow-up", cx => this.followUp(i, cx)));
     const narrow = width < 390;
     if (!narrow) header.child(tools);
     return v_flex().id("step" + i).min_w(0).flex_1().gap(7).px(14).py(12)
@@ -145,10 +161,9 @@ export default class Walkthrough extends View {
       .child(header)
       .when(narrow, el => el.child(tools))
       .child(div().w_full().line_height(1.45).text_size(14).on_click(pick).child(step.why))
-      .child(div().id("code" + i).w_full().min_w(0).flex_none()
-        .border_l(2).border_color(active ? t.ansi4 : t.input)
-        .on_mouse_down("left", (_, cx) => { this.index = i; cx.notify(); })
-        .child(code));
+      .child(div().w_full().flex_none().py(6).px(8).rounded(5).bg(t.surface)
+        .border_l(2).border_color(active ? t.ansi4 : t.input).overflow_hidden()
+        .child(snippetView(this.snippets[i], i)));
   }
 
   render() {
