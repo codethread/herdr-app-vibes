@@ -315,6 +315,15 @@
         {
           "id": "work-body",
           "type": "row",
+          "floating": [
+            {
+              "id": "walkthroughs",
+              "content": { "mod": "walkthrough", "props": { "drawer": true } },
+              "edge": "right",
+              "align": "center",
+              "peek": 32
+            }
+          ],
           "children": [
             {
               "id": "sheet-left-margin",

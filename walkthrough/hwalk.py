@@ -67,7 +67,11 @@ def origin():
         result = subprocess.run(["hc", "get", terminal, "--json"], capture_output=True)
         if result.returncode == 0:
             row = json.loads(result.stdout)
-            return dict(terminal=row["address"], created=row["created_ms"])
+            source = dict(terminal=row["address"], created=row["created_ms"])
+            tab = row.get("labels", {}).get("herdr.tab")
+            if tab:
+                source["tab"] = tab
+            return source
 
 
 def save(walk):
@@ -78,10 +82,33 @@ def save(walk):
     folder = CACHE / key
     CACHE.mkdir(mode=0o700, parents=True, exist_ok=True)
     folder.mkdir(mode=0o700)
-    with (folder / "walk.json").open("xb") as out:
+    with (folder / "walk.tmp").open("xb") as out:
         os.fchmod(out.fileno(), 0o600)
         out.write(data)
+    (folder / "walk.tmp").rename(folder / "walk.json")
     return key
+
+
+def history():
+    """Only metadata leaves the cache when the drawer refreshes."""
+    CACHE.mkdir(mode=0o700, parents=True, exist_ok=True)
+    rows = []
+    for folder in CACHE.iterdir():
+        if not re.fullmatch("[a-f0-9]{16}", folder.name) or folder.is_symlink():
+            continue
+        file = folder / "walk.json"
+        try:
+            info = file.stat()
+            if file.is_symlink() or info.st_size > 512 * 1024:
+                continue
+            data = json.loads(file.read_bytes())
+            if data["version"] != 1 or not data["steps"] or not isinstance(data["title"], str):
+                continue
+            rows.append(dict(key=folder.name, title=data["title"], steps=len(data["steps"]),
+                             origin=data.get("origin"), time=info.st_mtime_ns // 1_000_000))
+        except (OSError, ValueError, KeyError, TypeError):
+            continue  # Missing, invalid or evicted while the drawer was refreshing.
+    return sorted(rows, key=lambda r: r["time"], reverse=True)
 
 
 def mount(args, pane, name):
@@ -92,6 +119,15 @@ def mount(args, pane, name):
         pane = next((p["pane"] for s in spaces for t in s["tabs"] for p in t["terminals"]
                      if p["terminal"] == terminal), None)
     if pane:
+        if args.get("mod") == "walkthrough":
+            # Only a shown mod can receive commands. On a layout without the
+            # drawer or an open viewer, the first split still uses pane.split.
+            command = f'walkthrough.open:{pane}:{args["props"]["walk"]}'
+            reply = subprocess.run(["herdr-app", "do", command], capture_output=True, text=True)
+            if reply.returncode == 0:
+                return
+            if "unknown command" not in reply.stdout:
+                raise RuntimeError(reply.stderr.strip() or reply.stdout.strip())
         action = "pane.split"
         args.update(pane=pane, direction="right")
     else:
@@ -128,6 +164,7 @@ def main():
     parser.add_argument("--skill", action="version", help="print the agent guide",
                         version=(HERE / "guide.md").read_text())
     commands = parser.add_subparsers(required=True, dest="mode")
+    commands.add_parser("list", help="print local walkthrough metadata as JSON, newest first")
     new = commands.add_parser("new", help="capture ranges from the current checkout")
     new.add_argument("--open", choices=VIEWERS, dest="viewer")
     new.add_argument("title")
@@ -139,6 +176,9 @@ def main():
         sub.add_argument("id")
         sub.add_argument("--pane", help=argparse.SUPPRESS)
     args = parser.parse_args()
+    if args.mode == "list":
+        print(json.dumps(history(), ensure_ascii=False))
+        return
     if args.mode in VIEWERS:
         show(args.mode, args.id, args.pane)
         return

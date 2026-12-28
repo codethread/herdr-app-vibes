@@ -31,3 +31,46 @@ export function reference(walk, i, selection) {
   const path = step.path + ":" + start + (start === end ? "" : "-" + end);
   return "Step " + (i + 1) + " (" + path + ") in “" + walk.title + "” — " + why;
 }
+
+// Captures made before hwalk recorded herdr.tab need a live, exact terminal match.
+export function tabHistory(rows, tab, panes, terminals, pinned) {
+  if (!tab) return [];
+  const here = panes.filter((p) => p.tab === tab);
+  return rows.filter(({ key, origin }) => {
+    if (key === pinned) return true;
+    if (origin?.tab) return origin.tab === tab;
+    const terminal = liveSource(origin, terminals);
+    return terminal && here.some((p) => p.terminal === terminal.address);
+  });
+}
+
+export function openTarget(panes, tab, sourcePane, key) {
+  const here = panes.filter((p) => p.tab === tab);
+  const viewer = here.find((p) => p.mod === "walkthrough");
+  if (viewer) return { name: "pane.focus", args: { pane: viewer.pane } };
+  const source = here.find((p) => p.pane === sourcePane);
+  if (!source) return null;
+  return {
+    name: "pane.split",
+    args: {
+      pane: source.pane,
+      direction: "right",
+      mod: "walkthrough",
+      props: { tab, walk: key },
+    },
+  };
+}
+
+// Herdr sends a mod command to every shown copy. Assign a single receiver.
+export function openRequest(command, panes, activeTab) {
+  const match = /^open:([^:]+):([a-f0-9]{16})$/.exec(command);
+  if (!match) return null;
+  const [, pane, key] = match;
+  const tab = panes.find((p) => p.pane === pane)?.tab;
+  if (!tab) return null;
+  const here = panes.filter((p) => p.tab === tab);
+  const zoomed = here.find((p) => p.zoomed);
+  const viewer = here.find((p) => p.mod === "walkthrough");
+  const visible = tab === activeTab && viewer && (!zoomed || zoomed === viewer);
+  return { tab, pane, key, receiver: visible ? "viewer" : "drawer" };
+}

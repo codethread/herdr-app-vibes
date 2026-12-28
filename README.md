@@ -77,8 +77,14 @@ trying the next one. **Cmd W closes the whole Herdr tab**, including the agent.
 | Neovim | **n / p** moves between steps. **Enter** opens the source at the cursor. | **b** goes back. **q** closes the pane. |
 | Zed | The guide opens with source tabs in a new window. Press **⌘⇧V** for preview and click a heading. Long lines in preview scroll horizontally. | Select the preview tab or switch back to Herdr. |
 
-In Herdr, scroll anywhere over a step, including its code, to move through
-the whole walkthrough. Steps stack vertically, and highlighted snippets wrap to fit the pane.
+In the mac-stats layout, hover over the book on the right to see this tab’s
+walkthroughs, newest first. The drawer appears once the tab has a capture.
+Click a title or Cmd-click a Herdr walkthrough link to open it in the same
+pane. The blue dot marks the open walkthrough. Each tab keeps its selection,
+even when two agents share a checkout. Closing the pane leaves the list available.
+
+Scroll anywhere over a step, including its code, to move through the whole
+walkthrough. Steps stack vertically, and highlighted snippets wrap to fit the pane.
 Choose **Source** to scroll an entire file and **Esc** to return to the steps.
 
 Select an expression in a snippet and click **Follow up**. The mod copies the

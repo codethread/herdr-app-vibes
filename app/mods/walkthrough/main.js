@@ -1,8 +1,9 @@
 import { View, div } from "gpui-kit";
 import { h_flex, v_flex, Editor, EditorState, ScrollHandle, Textarea, TextareaState } from "gpui-base";
-import { checking, home, nextCommand, notify, panes, props, readTextFile, run,
+import { checking, focused, home, nextCommand, notify, panes, props, readTextFile, run,
   settings, terminals, theme } from "herdr";
 import { liveSource, sourceRange, reference } from "./model.js";
+import { Drawer, pin, railWidth, receive, selected } from "./drawer.js";
 
 const row = () => h_flex().w_full().items_center().flex_none();
 const range = s => s.path + ":" + s.start + (s.end === s.start ? "" : "–" + s.end);
@@ -51,33 +52,82 @@ function button(id, label, tip, action) {
 
 export default class Walkthrough extends View {
   init(_, cx) {
+    const config = props();
+    if (config?.drawer) this.drawer = new Drawer();
+    if (!checking())
+      cx.spawn(async (cx) => {
+        for (;;) {
+          const command = await nextCommand();
+          if (command === "focus") this.handle?.focus();
+          else receive(command, this.drawer ? "drawer" : "viewer");
+          cx.notify();
+        }
+      });
+    if (this.drawer) {
+      if (!checking()) cx.spawn((cx) => this.drawer.watch(cx));
+      return;
+    }
     this.handle = cx.focus_handle();
     this.scroll = ScrollHandle.new();
     this.width = 550;
     this.index = 0;
-    this.key = props()?.walk;
-    if (checking() || !/^[a-f0-9]{16}$/.test(this.key)) {
-      this.message = "Run hwalk demo in a terminal and Cmd-click a walkthrough link.";
+    this.tab = config?.tab ?? focused()?.tab;
+    if (checking() || !/^[a-f0-9]{16}$/.test(config?.walk)) {
+      this.message =
+        "Run hwalk demo in a terminal and Cmd-click a walkthrough link.";
       return;
     }
+    // Adopt a pane created before the drawer, or restored from the tab model.
+    const key = selected(this.tab) ?? config.walk;
+    pin(this.tab, key, panes());
     // A split only accepts keyboard focus once the root has a layout.
     this.firstLayout = true;
-    cx.spawn(async cx => {
-      for (;;) if (await nextCommand() === "focus") { this.handle.focus(); cx.notify(); }
-    });
-    cx.spawn(async cx => {
+    this.load(key, cx);
+  }
+
+  load(key, cx) {
+    if (!/^[a-f0-9]{16}$/.test(key)) return;
+    this.key = key;
+    const request = (this.request = {});
+    cx.spawn(async (cx) => {
       try {
-        const raw = await readTextFile(home() + "/Library/Caches/herdr-walk/" + this.key + "/walk.json");
+        const raw = await readTextFile(
+          home() + "/Library/Caches/herdr-walk/" + key + "/walk.json",
+        );
+        if (this.request !== request) return;
         const data = raw && JSON.parse(raw);
-        if (data?.version !== 1 || !data.steps?.length) throw Error("Missing capture");
-        this.snippets = data.steps.map((step, i) => {
+        if (data?.version !== 1 || !data.steps?.length)
+          throw Error("Missing capture");
+        const snippets = data.steps.map((step, i) => {
           const block = snippet(step);
-          block.code.on("focus", (_, cx) => { this.index = i; cx.notify(); });
+          block.code.on("focus", (_, cx) => {
+            if (this.walk !== data) return;
+            this.index = i;
+            cx.notify();
+          });
           return block;
         });
+        this.current?.release();
+        this.current = null;
+        for (const block of this.snippets ?? []) {
+          block.code.release();
+          block.measure.release();
+        }
+        this.snippets = snippets;
+        this.index = 0;
+        this.scroll.scroll_to_item(0);
+        this.message = null;
         this.walk = data;
+        this.loadedKey = key;
       } catch {
-        this.message = "This walkthrough is unavailable. Ask the agent for a fresh link.";
+        if (this.request !== request) return;
+        const message =
+          "This walkthrough is unavailable. Ask the agent for a fresh link.";
+        if (this.walk) {
+          this.key = this.loadedKey;
+          pin(this.tab, this.key, panes());
+          notify({ title: message, level: "warning" });
+        } else this.message = message;
       }
       cx.notify();
     });
@@ -93,17 +143,26 @@ export default class Walkthrough extends View {
 
   context(i, cx) {
     this.select(i);
-    const step = this.walk.steps[i];
-    cx.spawn(async cx => {
+    const walk = this.walk,
+      step = walk.steps[i];
+    cx.spawn(async (cx) => {
       try {
-        const file = await readTextFile(this.walk.root + "/" + step.path);
-        if (this.index !== i || this.current) return;
+        const file = await readTextFile(walk.root + "/" + step.path);
+        if (this.walk !== walk || this.index !== i || this.current) return;
         const match = file != null && sourceRange(file, step);
-        if (!match) throw Error("The lines changed or the file moved. Showing the captured code.");
+        if (!match)
+          throw Error(
+            "The lines changed or the file moved. Showing the captured code.",
+          );
         this.current = editor(step, match.value, true);
         this.current.set_selected_range(match.selection);
       } catch (err) {
-        notify({ title: "Cannot show current file", body: err.message || String(err), level: "warning" });
+        if (this.walk !== walk) return;
+        notify({
+          title: "Cannot show current file",
+          body: err.message || String(err),
+          level: "warning",
+        });
       }
       cx.notify();
     });
@@ -147,9 +206,11 @@ export default class Walkthrough extends View {
       .child(button("context" + i, "Source", "View this range in the current file  ·  Enter", cx => this.context(i, cx)))
       .child(button("copy" + i, source?.status ? "Follow up" : "Copy ref", source?.status ?
         "Copy step or selection and return to " + source.address : "Copy step or selection for a follow-up", cx => this.followUp(i, cx)));
-    const narrow = this.width < 390;
+    const narrow = this.width - railWidth < 390;
     if (!narrow) header.child(tools);
-    return v_flex().id("step" + i).w_full().flex_none().gap(7).px(14).py(12)
+    return v_flex().id("step" + i).w_full().flex_none().gap(7).pl(14)
+      .pr(14 + railWidth) // Keep code and Follow up clear of the closed drawer.
+      .py(12)
       .border_b(1).border_color(t.border)
       .child(header)
       .when(narrow, el => el.child(tools))
@@ -159,7 +220,10 @@ export default class Walkthrough extends View {
         .child(snippetView(this.snippets[i], i)));
   }
 
-  render() {
+  render(cx) {
+    if (this.drawer) return this.drawer.render();
+    const key = this.tab && selected(this.tab);
+    if (key && this.key && key !== this.key) this.load(key, cx);
     const t = theme();
     const view = v_flex().id("walkthrough").size_full().overflow_hidden().bg(t.background)
       .text_color(t.foreground).text_size(13).track_focus(this.handle)

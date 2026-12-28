@@ -48,6 +48,48 @@ class WalkTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             hwalk.show("herdr", "../../bad", None)
 
+    def test_origin_records_the_herdr_tab_without_guessing(self):
+        row = dict(address="t1", created_ms=99, labels={"herdr.tab": "a"})
+        with patch.dict(hwalk.os.environ, HC_TERMINAL_ID="t1"), patch("subprocess.run") as run:
+            run.return_value = subprocess.CompletedProcess([], 0, json.dumps(row))
+            self.assertEqual(hwalk.origin(), dict(terminal="t1", created=99, tab="a"))
+            row["labels"].clear()
+            run.return_value.stdout = json.dumps(row)
+            self.assertEqual(hwalk.origin(), dict(terminal="t1", created=99))
+
+    def test_history_is_newest_first_and_omits_code_and_partial_writes(self):
+        data = hwalk.capture(self.root, "Old", [self.spec, "Private reason"])
+        data["origin"] = dict(terminal="t2", created=99, tab="b")
+        with patch.object(hwalk, "CACHE", self.root / "cache"):
+            first = hwalk.save(data)
+            hwalk.os.utime(hwalk.CACHE / first / "walk.json", (123, 123))
+            second = hwalk.save(dict(data, title="New"))
+            partial = hwalk.CACHE / ("a" * 16)
+            partial.mkdir()
+            (partial / "walk.tmp").write_text("{")
+            (partial / "walk.json").write_text("malformed")
+            rows = hwalk.history()
+        self.assertEqual([r["key"] for r in rows], [second, first])
+        self.assertEqual(rows[1], dict(key=first, title="Old", steps=1,
+                                       origin=data["origin"], time=123000))
+
+    def test_native_opens_use_the_mod_and_only_split_when_no_listener_exists(self):
+        key = "0123456789abcdef"
+        def show():
+            hwalk.mount(dict(mod="walkthrough", props=dict(walk=key)), "p2", "Walkthrough")
+        with patch("subprocess.run") as run:
+            run.return_value = subprocess.CompletedProcess([], 0)
+            show()
+            self.assertEqual(run.call_count, 1)
+            self.assertEqual(run.call_args.args[0], ["herdr-app", "do", f"walkthrough.open:p2:{key}"])
+            run.side_effect = [subprocess.CompletedProcess([], 1, '{"error":"unknown command"}'),
+                               subprocess.CompletedProcess([], 0)]
+            show()
+            self.assertEqual(run.call_args.args[0][2], "pane.split")
+            run.side_effect = [subprocess.CompletedProcess([], 1, "", "timeout")]
+            with self.assertRaisesRegex(RuntimeError, "timeout"):
+                show()
+
     def test_mount_targets_only_a_known_terminal(self):
         panes = [dict(terminal="t2", pane="p2"), dict(terminal="t1", pane="p1")]
         spaces = dict(spaces=[dict(tabs=[dict(terminals=panes)])])

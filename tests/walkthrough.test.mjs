@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { destination, liveSource, reference, sourceRange } from "../app/mods/walkthrough/model.js";
+import { destination, liveSource, openRequest, openTarget, reference, sourceRange, tabHistory } from "../app/mods/walkthrough/model.js";
 
 test("a link can only name a capture and one of the three viewers", () => {
   const key = "1234567890abcdef", base = "https://walk.localhost/" + key + "/";
@@ -40,4 +40,49 @@ test("soft wrapping leaves the native selection in original source coordinates",
   const selection = { start: code.lastIndexOf("return s;"), end: code.length };
   assert.equal(reference({ title: "Test", steps: [step] }, 0, selection),
     "Step 1 (test.js:7) in “Test” — return s;");
+});
+
+const agents = [
+  { tab: "a", pane: "p1", terminal: "t1", cwd: "/repo" },
+  { tab: "b", pane: "p2", terminal: "t2", cwd: "/repo" },
+];
+const viewer = { tab: "a", pane: "view-a", mod: "walkthrough" };
+
+test("the drawer follows the capture tab and only backfills exact legacy origins", () => {
+  const live = [{ state: "live", address: "t1", created_ms: 123 }];
+  const rows = [
+    { key: "new", origin: { tab: "a", terminal: "closed" } },
+    { key: "other", origin: { tab: "b", terminal: "t2" } },
+    { key: "legacy", origin: { terminal: "t1", created: 123 } },
+    { key: "recycled", origin: { terminal: "t1", created: 100 } },
+    { key: "external", origin: null },
+  ];
+  assert.deepEqual(tabHistory(rows, "a", agents, live), [rows[0], rows[2]]);
+  assert.deepEqual(tabHistory(rows, "b", agents, live), [rows[1]]);
+  assert.deepEqual(tabHistory(rows, "a", agents, [], "legacy"), [rows[0], rows[2]]);
+  assert.deepEqual(tabHistory(rows, undefined, agents, live), []);
+});
+
+test("an existing viewer is reused only in its own tab, independent of agent focus", () => {
+  const all = [...agents, viewer, { tab: "a", pane: "p3", terminal: "t3" }];
+  assert.deepEqual(openTarget(all, "a", "p3", "next"), {
+    name: "pane.focus", args: { pane: "view-a" },
+  });
+  assert.deepEqual(openTarget(all, "b", "p2", "next"), {
+    name: "pane.split",
+    args: { pane: "p2", direction: "right", mod: "walkthrough", props: {tab: "b", walk: "next"} },
+  });
+  assert.equal(openTarget(all, "b", "p1", "next"), null);
+});
+
+test("only one shown copy handles an open request, including when zoomed or off-tab", () => {
+  const all = [...agents, viewer];
+  const key = "1234567890abcdef", command = "open:p1:" + key;
+  assert.deepEqual(openRequest(command, all, "a"), { tab:"a", pane:"p1", key, receiver:"viewer" });
+  assert.equal(openRequest(command, agents, "a").receiver, "drawer");
+  assert.equal(openRequest(command, all, "b").receiver, "drawer");
+  assert.equal(openRequest(command, [{...agents[0], zoomed:true}, viewer], "a").receiver, "drawer");
+  assert.equal(openRequest(command, [agents[0], {...viewer, zoomed:true}], "a").receiver, "viewer");
+  assert.equal(openRequest("open:stale:" + key, all, "a"), null);
+  assert.equal(openRequest("open:p1:../bad", all, "a"), null);
 });
