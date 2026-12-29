@@ -1,0 +1,134 @@
+<div id="herdr-map">
+<style>
+#herdr-map{--paper:var(--background);--ink:var(--foreground);--rule:color-mix(in srgb,var(--ink) 19%,var(--paper));--edge:color-mix(in srgb,var(--ink) 55%,var(--paper));--wash:color-mix(in srgb,var(--ink) 6%,var(--paper));--bluepath:color-mix(in srgb,var(--viz-series-1) 82%,var(--ink));--livepath:color-mix(in srgb,var(--viz-series-2) 82%,var(--ink));--gitpath:color-mix(in srgb,var(--viz-series-3) 80%,var(--ink));--mono:ui-monospace,"SFMono-Regular",Menlo,monospace;min-width:0}
+#herdr-map .hm-plot{display:block;width:100%;overflow:visible}
+#herdr-map .hm-plot path,#herdr-map .hm-plot rect,#herdr-map .hm-plot circle{vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
+#herdr-map .hm-plot text{font-size:14px;fill:var(--ink);font-weight:500;text-anchor:middle;dominant-baseline:central}
+#herdr-map .hm-plot text.hm-api{font:12px var(--mono);fill:currentColor}
+#herdr-map .hm-plot text.hm-note{font-size:12px;fill:var(--muted-foreground);font-weight:400}
+#herdr-map .hm-title{padding:4px 90px 10px 0}
+#herdr-map .hm-note-area{padding:12px 0 3px;display:grid;gap:5px;overflow-wrap:anywhere}
+#herdr-map .hm-notecode{color:var(--ink);font:12px/1.55 var(--mono);word-break:break-word}
+#herdr-map .hm-outcome{color:var(--muted-foreground);font-size:13px;line-height:1.5}
+#herdr-map .hm-plot .hm-wire{stroke:currentColor;stroke-width:1.4;fill:none}
+#herdr-map .hm-plot .hm-on .hm-wire{stroke-width:2.4}
+#herdr-map .hm-plot .hm-on text.hm-api{font-weight:650}
+</style>
+<div class="hm-title"><h2>Herdr Git Review</h2><div class="text-small text-muted">Claude Code · src/review/changes.ts · line 14</div></div>
+<svg class="hm-plot" role="img" aria-label="An agent link opens Git Review. Herdr Core provides live activity. Git provides the patch. Peek returns to the terminal."></svg>
+<div class="viz-controls" role="group" aria-label="Connection">
+<button class="btn" type="button" data-hm="link" aria-pressed="true">Open link</button>
+<button class="btn" type="button" data-hm="git" aria-pressed="false">Read Git</button>
+<button class="btn" type="button" data-hm="live" aria-pressed="false">Live status</button>
+<button class="btn" type="button" data-hm="mark" aria-pressed="false">Mark a line</button>
+<button class="btn" type="button" data-hm="peek" aria-pressed="false">Peek</button>
+</div>
+<div class="hm-note-area" aria-live="polite">
+<div class="hm-notecode"></div>
+<div class="hm-outcome"></div>
+</div>
+<script>
+(()=>{
+const root=document.getElementById("herdr-map")
+const svg=root.querySelector(".hm-plot")
+const choices=[...root.querySelectorAll("[data-hm]")]
+const detail={
+ link:['https://review.localhost/src/review/changes.ts#L14','⌘-click  →  handleLink({ link, source })  →  tab.new  →  line 14 in the source checkout'],
+ git:['exec("git", args, { cwd, on })  →  parsePatch()  →  reflow()','HEAD vs working tree + untracked files · read-only · active review refreshes every 5 s'],
+ live:['agents()  +  terminals()  +  panes()','Activity menu · task, status and progress when reported · blocked agents first'],
+ mark:['hc label "$HC_TERMINAL_ID" review.file=src/review/changes.ts review.line=14','Optional file dot + gutter tick · review.task adds the question · selection stays put'],
+ peek:['run("terminal.peek", { terminal })  ·  run("pane.focus", { terminal })','Peek over the diff · close to resume at line 14 · Go to switches to an existing pane']
+}
+let active="link"
+const blue='var(--bluepath)', teal='var(--livepath)', git='var(--gitpath)'
+const sheet='var(--paper)', ink='var(--ink)', edge='var(--edge)', rule='var(--rule)', wash='var(--wash)'
+const shade=(c,n)=>'color-mix(in srgb,'+c+' '+n+'%,'+sheet+')'
+const path=(d,s=edge,sw=1,f='none')=>'<path d="'+d+'" stroke="'+s+'" stroke-width="'+sw+'" fill="'+f+'"/>'
+const box=(x,y,w,h,f,s='none',r=2)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+f+'" stroke="'+s+'"/>'
+const dot=(x,y,r,c,stroke='none')=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'" stroke="'+stroke+'"/>'
+function screen(contents){
+ return path('M0 96H160L162 99H2Z M160 0L162 3V99L160 96Z',edge,.9,wash)+box(0,0,160,96,sheet,edge,3)+
+ box(1,1,158,14,wash)+path('M0 15H160',rule)+[9,16,23].map(x=>dot(x,8,1.9,edge)).join('')+contents
+}
+function terminal(){
+ return screen(path('M12 29L17 33L12 37 M22 37H33',ink,1.5)+box(41,30,63,5,edge)+
+ box(12,46,128,4,rule)+box(12,55,92,4,rule)+box(10,68,140,17,shade(blue,11))+
+ path('M22 76H29M25 73H20Q16 76 20 80H24M27 73H31Q35 76 31 80H27',blue,1.15)+
+ box(40,74,89,4,blue)+path('M40 81H129',blue,.8)+box(134,73,9,6,blue))
+}
+function review(){
+ let d=box(1,16,34,79,wash)+box(2,42,32,11,shade(blue,14))+path('M35 16V95 M97 16V95 M35 28H160',rule)
+ for(let i=0;i<6;i++)d+=box(10,24+i*10,i===1?13:18,3,i===2?blue:edge)
+ d+=dot(6,45,2.4,teal)+box(42,20,20,3,edge)+box(102,20,29,3,edge)+box(140,19,14,5,blue)
+ for(const x of [36,98]){
+   const c=x===36?'var(--red)':'var(--green)'
+   d+=box(x,49,61,17,shade(c,18))+path('M'+(x+3)+' 57h5'+(x===98?'m-2.5 -2.5v5':''),c,1.2)
+   for(let i=0;i<5;i++)d+=box(x+11,33+11*i,[30,40,43,22,32][i],3.6,i===2?c:edge)
+ }
+ return screen(d+box(98,49,2,17,teal)+dot(135,22,2.4,teal)+box(130,86,24,5,shade(teal,55)))
+}
+function core(){
+ let s=''
+ for(const y of [20,10,0]){
+   s+=path('M0 '+(y+73)+'h160l2 4H2Z M160 '+y+'l2 4v73l-2 -4Z',edge,.9,wash)+box(0,y,160,73,sheet,edge,4)
+ }
+ s+=path('M14 15V57H27 M14 36H27',edge,1.2)
+ for(const [y,w,c] of [[14,62,teal],[36,84,blue],[57,43,edge]]){
+   s+=dot(y===14?14:30,y,4,c)+box(42,y-2,w,4,edge)+box(130,y-4,20,8,shade(c,28))
+ }
+ return s
+}
+function repo(){
+ return path('M3 13H57L68 23H151V93H3Z',edge,1,wash)+
+ box(19,12,126,69,sheet,edge)+box(14,19,126,69,sheet,edge)+
+ path('M3 35H158L152 97H0Z',edge,1,shade(git,9))+
+ path('M0 97H152L154 100H2Z M152 97L158 35L160 38L154 100Z',edge,.9,wash)+
+ path('M24 72H128 M49 72L65 52H97L113 72',git,1.45)+[25,49,83,113,128].map(x=>dot(x,72,4,sheet,git)).join('')+
+ dot(65,52,4,git)+dot(97,52,4,git)
+}
+function draw(){
+ const W=Math.floor(svg.getBoundingClientRect().width)
+ if(W<1)return
+ const narrow=W<545, small=W<380
+ const x=Math.min(125,Math.round(W*(narrow?.173:.17))), r=W-x
+ const s=Math.min(1,(x-5)/107), sx=s*107, sy=s*54
+ const y=48+sy, low=y+sy*2+(narrow?143:134), mid=(low+y)/2, H=low+sy+53
+ svg.setAttribute('viewBox','0 0 '+W+' '+H)
+ svg.setAttribute('height',H)
+ const obj=(X,Y,art)=>'<g transform="matrix('+[s,.22*s,-.48*s,.74*s,X-57*s,Y-54*s].join(' ')+')">'+art+'</g>'
+ const text=(X,Y,str,cl='')=>'<text x="'+X+'" y="'+Y+'" class="'+cl+'"'+(small?' style="font-size:'+(cl?11:12.5)+'px"':'')+'>'+str+'</text>'
+ const lbl=(X,Y,str)=>text(X,Y,str,'hm-api')
+ const rail=(id,color,el)=>'<g class="'+(id.includes(active)?'hm-on':'')+'" style="color:'+(id.includes(active)?color:'var(--muted-foreground)')+'">'+el+'</g>'
+ const line=(a,b,back=false)=>'<path class="hm-wire" d="M'+a+'H'+b+'m'+(back?'6':'-6')+' -4L'+b+' '+a.split(' ')[1]+'l'+(back?'6':'-6')+' 4"/>'
+ const up=(X,from,to)=>'<path class="hm-wire" d="M'+X+' '+from+'V'+to+'m-4 6l4 -6 4 6"/>'
+ const down=(X,from,to)=>'<path class="hm-wire" d="M'+X+' '+from+'V'+to+'m-4 -6l4 6 4 -6"/>'
+ const a=x+sx+7,b=W-a
+ const y1=y+sy+12,y2=low-sy-14
+ const midwire='M'+(x+sx*.6)+' '+(low-sy*.83-8)+'L'+(x+sx*1.1)+' '+mid+'H'+(r-sx*1.1)+'L'+(r-sx*.63)+' '+(y+sy*.94+8)
+ const mx=r-sx*.63,my=y+sy*.94+8
+ let art=obj(x,y,terminal())+obj(r,y,review())+obj(x,low,core())+obj(r,low,repo())
+ art+=text(x,13,small?'Agent':'Agent terminal')+text(x,31,'Claude Code','hm-note')+text(r,13,'Git Review')+text(r,31,small?'Herdr tab':'Herdr desktop tab','hm-note')
+ art+=text(x,H-33,'Herdr Core')+text(x,H-15,narrow?'Live sessions':'Terminals and reports','hm-note')+text(r,H-33,'Git checkout')+text(r,H-15,narrow?'Patch':'Files and revisions','hm-note')
+ art+=rail(['link'],blue,line(a+' '+(y-10),b)+lbl(W/2,y-26,narrow?'handleLink()':'handleLink() → tab.new'))
+ art+=rail(['peek'],blue,line(b+' '+(y+12),a,true)+lbl(W/2,y+28,narrow?'terminal.peek':'terminal.peek · pane.focus'))
+ art+=rail(['live','mark'],teal,'<path class="hm-wire" d="M'+x+' '+y1+'V'+(mid-24)+'"/>'+down(x,mid+24,y2))
+ art+=rail(['live'],teal,lbl(x,mid-9,'OSC 7501'))+rail(['mark'],teal,lbl(x,mid+9,'hc label'))
+ art+=rail(['live','mark'],teal,'<path class="hm-wire" d="'+midwire+'m-7 3L'+mx+' '+my+'l0 7"/>'+lbl(W/2,mid-13,narrow?'terminals()':'terminals() · agents()')+lbl(W/2,mid+14,narrow?'agents()':'panes()')+(narrow?lbl(W/2,mid+30,'panes()'):''))
+ art+=rail(['git'],git,'<path class="hm-wire" d="M'+(r-6)+' '+y1+'V'+(mid-24)+' M'+(r+6)+' '+y2+'V'+(mid+24)+'"/>'+down(r-6,mid+24,y2)+up(r+6,mid-24,y1)+lbl(r,mid-9,narrow?'exec()':'exec("git", …)')+lbl(r,mid+9,'diff'))
+ svg.innerHTML=art
+}
+function show(key,save=false){
+ active=Object.hasOwn(detail,key)?key:'link'
+ choices.forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.hm===active)))
+ root.querySelector(".hm-notecode").textContent=detail[active][0]
+ root.querySelector(".hm-outcome").textContent=detail[active][1]
+ draw()
+ if(save)window.openai?.setWidgetState?.({modelContent:{connection:active},privateContent:null})?.catch(()=>{})
+}
+choices.forEach(b=>b.addEventListener("click",()=>show(b.dataset.hm,true)))
+window.addEventListener("openai:set_globals",e=>{if(e.detail?.globals && 'widgetState' in e.detail.globals)show(e.detail.globals.widgetState?.modelContent?.connection)})
+show(window.openai?.widgetState?.modelContent?.connection)
+new ResizeObserver(draw).observe(svg)
+})()
+</script>
+</div>
