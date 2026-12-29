@@ -1,29 +1,35 @@
-# Herdr
+# Herdr app vibes
 
-## Wave demo
+Experiments for a separate Herdr window. Run the following from this checkout, then choose
+**mac-stats** or **Sunset** in Settings. The daily app home stays separate.
+Both windows share Herdr Core terminals and spaces.
 
-Run `python3 waves/demo.py` from this checkout with `herdr-app` and `hc` on PATH.
-Use ↑ ↓ for scenes, ← → for speed, and Esc to quit. Run `python3 waves/demo.py --bench` for a one-minute CPU comparison.
-[Setup, laptop prompt and benchmark options](waves/README.md) · [M4 results](waves/RENDERING.md)
+```nu
+mise run start
+```
 
-## Review tools
+- **mac-stats** adds CPU and memory meters. Press **⌘← / ⌘→** to switch spaces with the [carousel](app/mods/space-carousel).
+- **⌘⇧G** toggles the [GPT Live drawer](docs/gpt-live.md) in mac-stats. Voice requires Chatter at `~/dev/chatter`. **Talk** starts a paid call. Hiding the drawer leaves the call running. Use **End** to disconnect.
+- Both layouts include [Git Review](#git-review) and [walkthroughs](#code-walkthroughs). Run `hwalk demo` in a local terminal and Cmd-click the link ending in `/zed` to open the guide and source tabs in Zed.
+- [Kinetic](motion/README.md) and [Lake at dusk](waves/README.md) run in isolated demos. Use `python3 motion/demo.py` or `python3 waves/demo.py`.
+- [UI terminology](NOTES.md), [Git Review illustrated](docs/git-review.html) and the [original review map](docs/herdr-review-map.html) explain the experiments.
 
-Review Git changes and follow an agent's explanation through several files.
-The `mac-stats` and **Sunset** layouts connect terminal links to both tools.
-Sunset keeps the same panels and animates the lake behind the active tab.
+## Backgrounds
+
+Sunset animates the lake behind the active tab.
 Under **Settings → Look**, adjust **Wallpaper brightness** or set **Water motion**
 to Still, Normal (2 fps) or Fast (4 fps).
 
 The [Sunset mod](app/mods/sunset/main.js) plays one vertical PNG sheet of 16
-complete frames from the `herdr/wave-demo` branch. The layout keeps a still
+complete frames from the [wave demo](waves/README.md). The layout keeps a still
 preview behind the sheet for startup and paused playback.
 
 Use [Daylight](daylight/README.md) to crossfade terminal backgrounds on a timer or at specific times of day.
 See [background and mod animation costs](RENDERING.md) for playback options, measured CPU use and sprite sheet examples.
 
-## Try it on macOS
+## Setup on macOS
 
-From this checkout, make [walkthrough/hwalk.py](walkthrough/hwalk.py) available
+Hub already links `hwalk`. For a standalone setup, make [walkthrough/hwalk.py](walkthrough/hwalk.py) available
 as `hwalk` on your PATH, keeping it beside its viewer files. For example, in
 Nushell with `~/.local/bin` on PATH, run the following once.
 
@@ -32,14 +38,9 @@ mkdir ~/.local/bin
 ln -s ($env.PWD | path join walkthrough hwalk.py) ~/.local/bin/hwalk
 ```
 
-Launch Herdr with [app/](app/) as its app home and select **mac-stats** or **Sunset** in
-Settings. This leaves your default app home in place.
-
-```nu
-with-env {HERDR_APP_HOME: ($env.PWD | path join app)} { herdr-app }
-```
-
-Run `mise run check` to check the mods and `herdr-app status` to inspect the running window.
+Run `mise run check` to check all nine mods. For CLI commands like `herdr-app status`
+and the Daylight demo, set `$env.HERDR_APP_HOME = ($env.PWD | path join app)`
+in a dedicated Nushell session at this checkout’s root.
 
 - Add personal layouts and mods to [`.gitignore`](.gitignore) with a `!` rule. Herdr lists its bundled files in `app/installed.json`.
 - Keep ignored files in any checkout used as an app home. `git clean -fdx` can delete live state.
@@ -154,8 +155,8 @@ or plugins. Run `mise x -- python3 -B -m unittest discover -s tests` and
 ## Experiments
 
 ```nu
-git worktree add -b experiment ../herdr-experiment
-cd ../herdr-experiment
+git worktree add -b experiment ../herdr-app-vibes-experiment
+cd ../herdr-app-vibes-experiment
 mise run check
 ```
 

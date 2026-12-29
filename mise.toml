@@ -1,11 +1,20 @@
 [tools]
-bun = "latest"
+node = "24"
+
+[tasks.start]
+env = { HERDR_APP_HOME = "{{config_root}}/app" }
+run = "herdr-app"
 
 [tasks.check]
 env = { HERDR_APP_HOME = "{{config_root}}/app" }
 run = [
   "herdr-app check app/mods/mac-stats",
+  "herdr-app check app/mods/gpt-live",
+  "herdr-app check app/mods/space-carousel",
   "herdr-app check app/mods/sunset",
   "herdr-app check app/mods/git-review",
   "herdr-app check app/mods/walkthrough",
+  "herdr-app check motion/mods/kinetic",
+  "herdr-app check waves/mods/ripple",
+  "herdr-app check waves/mods/under",
 ]

@@ -423,6 +423,15 @@
                     1,
                     0
                   ]
+                },
+                {
+                  "id": "gpt-live",
+                  "type": "block",
+                  "content": { "mod": "gpt-live" },
+                  "size": { "px": 352 },
+                  "min": 280,
+                  "max": 560,
+                  "hidden": true
                 }
               ],
               "background": "background",
@@ -453,8 +462,8 @@
         },
         {
           "id": "work-bottom",
-          "type": "row",
-          "children": [],
+          "type": "block",
+          "content": { "mod": "space-carousel" },
           "size": {
             "px": 8
           }

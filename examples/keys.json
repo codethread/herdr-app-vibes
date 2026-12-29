@@ -1,0 +1,5 @@
+{
+  "layout:mac-stats": {
+    "cmd-shift-g": "layout.toggle:gpt-live"
+  }
+}

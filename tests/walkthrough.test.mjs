@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { destination, liveSource, openRequest, openTarget, reference, sourceRange, tabHistory } from "../app/mods/walkthrough/model.js";
 
@@ -85,4 +86,14 @@ test("only one shown copy handles an open request, including when zoomed or off-
   assert.equal(openRequest(command, [agents[0], {...viewer, zoomed:true}], "a").receiver, "viewer");
   assert.equal(openRequest("open:stale:" + key, all, "a"), null);
   assert.equal(openRequest("open:p1:../bad", all, "a"), null);
+});
+
+test("both personal layouts route Cmd-clicks to the local Zed walkthrough launcher", () => {
+  const read = path => JSON.parse(readFileSync(new URL("../app/" + path, import.meta.url)));
+  const url = "https://walk.localhost/1234567890abcdef/zed";
+  const rules = read("mods/walkthrough/mod.json").link_handlers;
+  assert.ok(rules.some(rule => rule.kind === "url" && new RegExp(rule.pattern).test(url)));
+  for (const name of ["mac-stats", "sunset"])
+    assert.ok(read("layouts/" + name + ".json").link_handlers.includes("walkthrough"));
+  assert.equal(destination(url).viewer, "zed");
 });

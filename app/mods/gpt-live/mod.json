@@ -1,0 +1,13 @@
+{
+  "place": "none",
+  "title": "GPT-Live",
+  "palette": [
+    {
+      "title": "Toggle GPT-Live drawer",
+      "group": "Voice",
+      "words": "chatter talk microphone voice conversation",
+      "command": "layout.toggle",
+      "args": { "id": "gpt-live" }
+    }
+  ]
+}

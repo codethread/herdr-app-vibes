@@ -22,13 +22,15 @@
 !/app/mods/
 /app/mods/*
 !/app/mods/mac-stats/
+!/app/mods/gpt-live/
+!/app/mods/space-carousel/
 !/app/mods/sunset/
 !/app/mods/git-review/
 !/app/mods/walkthrough/
 
 # Herdr generates editor support files even in personal mods.
-/app/mods/*/gpui-kit.d.ts
-/app/mods/*/jsconfig.json
+/*/mods/*/gpui-kit.d.ts
+/*/mods/*/jsconfig.json
 node_modules/
 .DS_Store
 

@@ -12,6 +12,8 @@
     "cmd-shift-[": "tab.prev",
     "cmd-alt-]": "space.next",
     "cmd-alt-[": "space.prev",
+    "cmd-left": "send:\u0001",
+    "cmd-right": "send:\u0005",
     "cmd-]": "agent.next",
     "cmd-[": "agent.prev",
     "cmd-shift-l": "layout.switch",
@@ -59,6 +61,11 @@
     "ctrl-8": "space.select:8",
     "ctrl-9": "space.select:9"
   },
+  "layout:mac-stats": {
+    "cmd-shift-g": "layout.toggle:gpt-live",
+    "cmd-left": "space-carousel.prev",
+    "cmd-right": "space-carousel.next"
+  },
   "terminal": {
     "cmd-f": "terminal.search",
     "cmd-a": "terminal.select_all",
@@ -68,8 +75,6 @@
     "alt-left": "send:\u001bb",
     "alt-right": "send:\u001bf",
     "alt-backspace": "send:\u0017",
-    "cmd-left": "send:\u0001",
-    "cmd-right": "send:\u0005",
     "cmd-backspace": "send:\u0015"
   }
 }
