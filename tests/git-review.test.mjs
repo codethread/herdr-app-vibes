@@ -10,8 +10,8 @@ import { repository } from "../app/mods/git-review/git.js";
 import { activity, originOf, pointer } from "../app/mods/git-review/activity.js";
 import { remember, reviewPanel } from "../app/mods/git-review/panel-model.js";
 
-test("Review shares the right panel with Files and Changes", () => {
-  const root = JSON.parse(readFileSync(new URL("../app/layouts/mac-stats.json", import.meta.url)));
+for (const name of ["mac-stats", "sunset"]) test(`${name} shares the right panel between Review, Files and Changes`, () => {
+  const root = JSON.parse(readFileSync(new URL(`../app/layouts/${name}.json`, import.meta.url)));
   const work = root.children.find(c => c.id === "work");
   const header = work.children.find(c => c.id === "work-header");
   assert.equal(header.children[0].content.mod, "sheet-tabs");

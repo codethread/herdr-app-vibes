@@ -1,7 +1,11 @@
+[tools]
+bun = "latest"
+
 [tasks.check]
 env = { HERDR_APP_HOME = "{{config_root}}/app" }
 run = [
   "herdr-app check app/mods/mac-stats",
+  "herdr-app check app/mods/sunset",
   "herdr-app check app/mods/git-review",
   "herdr-app check app/mods/walkthrough",
 ]

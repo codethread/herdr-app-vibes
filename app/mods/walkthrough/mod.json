@@ -1,7 +1,5 @@
 {
   "place": "none",
   "focusable": true,
-  "link_handlers": [
-    { "kind": "url", "pattern": "^https://walk\\.localhost/" }
-  ]
+  "link_handlers": [{ "kind": "url", "pattern": "^https://walk\\.localhost/" }]
 }

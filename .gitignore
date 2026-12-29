@@ -11,11 +11,18 @@
 !/app/layouts/
 /app/layouts/*
 !/app/layouts/mac-stats.json
+!/app/layouts/sunset.json
+!/app/layouts/sunset.png
+
+!/app/themes/
+/app/themes/*
+!/app/themes/sunset.json
 
 # installed.json lists bundled mods. Add a line for each personal mod.
 !/app/mods/
 /app/mods/*
 !/app/mods/mac-stats/
+!/app/mods/sunset/
 !/app/mods/git-review/
 !/app/mods/walkthrough/
 

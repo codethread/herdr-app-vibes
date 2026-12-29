@@ -1,7 +1,17 @@
 # Herdr
 
 Review Git changes and follow an agent's explanation through several files.
-The `mac-stats` layout connects terminal links to both tools.
+The `mac-stats` and **Sunset** layouts connect terminal links to both tools.
+Sunset keeps the same panels and animates the lake behind the active tab.
+Under **Settings → Look**, adjust **Wallpaper brightness** or set **Water motion**
+to Still, Normal (2 fps) or Fast (4 fps).
+
+The [Sunset mod](app/mods/sunset/main.js) plays one vertical PNG sheet of 16
+complete frames from the `herdr/wave-demo` branch. The layout keeps a still
+preview behind the sheet for startup and paused playback.
+
+Use [Daylight](daylight/README.md) to crossfade terminal backgrounds on a timer or at specific times of day.
+See [background and mod animation costs](RENDERING.md) for playback options, measured CPU use and sprite sheet examples.
 
 ## Try it on macOS
 
@@ -14,7 +24,7 @@ mkdir ~/.local/bin
 ln -s ($env.PWD | path join walkthrough hwalk.py) ~/.local/bin/hwalk
 ```
 
-Launch Herdr with [app/](app/) as its app home and select **mac-stats** in
+Launch Herdr with [app/](app/) as its app home and select **mac-stats** or **Sunset** in
 Settings. This leaves your default app home in place.
 
 ```nu
