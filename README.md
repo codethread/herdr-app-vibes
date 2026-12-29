@@ -1,5 +1,13 @@
 # Herdr
 
+## Wave demo
+
+Run `python3 waves/demo.py` from this checkout with `herdr-app` and `hc` on PATH.
+Use ↑ ↓ for scenes, ← → for speed, and Esc to quit. Run `python3 waves/demo.py --bench` for a one-minute CPU comparison.
+[Setup, laptop prompt and benchmark options](waves/README.md) · [M4 results](waves/RENDERING.md)
+
+## Review tools
+
 Review Git changes and follow an agent's explanation through several files.
 The `mac-stats` and **Sunset** layouts connect terminal links to both tools.
 Sunset keeps the same panels and animates the lake behind the active tab.
