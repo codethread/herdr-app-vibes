@@ -240,7 +240,12 @@ def exercise(root, shots=None):
     def measure(label, action=None):
         if action:
             step(action)
-        time.sleep(.75)  # Include another regular 500 ms update and a native layout pass.
+        # Force a layout even if macOS has stopped painting this covered window.
+        # The next frame applies scroll requests made during the first layout.
+        time.sleep(.55)
+        for _ in range(2):
+            cmd("herdr-app", "shot", str(root / "frame.png"))
+            time.sleep(.1)
         step("read-" + label)
         store = root / "app/data/gpt-live/store.json"
         deadline = time.monotonic() + 3

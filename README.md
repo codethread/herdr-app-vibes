@@ -49,6 +49,10 @@ The drawer requires the separate private Chatter service at `~/dev/chatter`.
 leaves the call running. Click the indicator above the CPU meter to return,
 then choose **End** to disconnect.
 
+For a demo without Chatter, run `python3 tests/gpt-live-scroll.py` from the
+checkout root. It plays a scripted call in a temporary Herdr window, checks
+scrolling and agent approvals, then closes. It uses no microphone or API key.
+
 ### Git Review
 
 In a Git checkout, click **Review** beside **Files** and **Changes** in

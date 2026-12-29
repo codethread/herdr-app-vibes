@@ -88,6 +88,16 @@ test("only one shown copy handles an open request, including when zoomed or off-
   assert.equal(openRequest("open:p1:../bad", all, "a"), null);
 });
 
+test("adopted terminal links open a walkthrough and reuse it on the next click", () => {
+  const pane = "adopt:p:t1", key = "1234567890abcdef";
+  const source = { ...agents[0], pane };
+  const command = "open:" + pane + ":" + key;
+  assert.deepEqual(openRequest(command, [source], "a"), { tab: "a", pane, key, receiver: "drawer" });
+  assert.equal(openRequest(command, [source, viewer], "a").receiver, "viewer");
+  assert.equal(openRequest(command, agents, "a"), null);
+  assert.equal(openRequest(command + ":bad", [source], "a"), null);
+});
+
 test("both personal layouts route Cmd-clicks to the local Zed walkthrough launcher", () => {
   const read = path => JSON.parse(readFileSync(new URL("../app/" + path, import.meta.url)));
   const url = "https://walk.localhost/1234567890abcdef/zed";

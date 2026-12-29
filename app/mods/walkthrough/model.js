@@ -82,7 +82,8 @@ export function openTarget(panes, tab, sourcePane, key) {
 
 // Herdr sends a mod command to every shown copy. Assign a single receiver.
 export function openRequest(command, panes, activeTab) {
-  const match = /^open:([^:]+):([a-f0-9]{16})$/.exec(command);
+  // Adopted panes have IDs like adopt:p:t1. Only the last colon separates the capture.
+  const match = /^open:(.+):([a-f0-9]{16})$/.exec(command);
   if (!match) return null;
   const [, pane, key] = match;
   const tab = panes.find((p) => p.pane === pane)?.tab;

@@ -142,6 +142,7 @@ def command(env, *argv):
 
 def wait_ready(env, app, target):
     deadline = time.monotonic() + 12
+    requested_frame = False
     while app.poll() is None and time.monotonic() < deadline:
         try:
             state = json.loads(command(env, "herdr-app", "status"))
@@ -153,6 +154,12 @@ def wait_ready(env, app, target):
         if state["layout"] == target and state.get("tab") == "lake":
             if target.startswith("wave-under-") == bool(state["overlays"]):
                 return
+            # A covered window may defer the size event that opens the underlay.
+            # Request one frame during setup, outside the timed benchmark.
+            if not requested_frame:
+                with suppress(RuntimeError):  # The first frame may still be unavailable.
+                    command(env, "herdr-app", "shot", str(Path(env["HERDR_APP_HOME"]) / "ready.png"))
+                    requested_frame = True
         time.sleep(.15)
     raise RuntimeError(f"Demo did not reach {target}. Check that Herdr and hc are up to date.")
 

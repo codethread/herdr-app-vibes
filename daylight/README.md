@@ -2,7 +2,9 @@
 
 Daylight crossfades local pictures behind the terminal in a generated copy of `mac-stats`. It uses Python 3 and the macOS Command Line Tools. Swift compiles the Core Graphics and ImageIO renderer on first use.
 
-With Herdr open, try the built-in preview from the checkout, or pass any two picture paths.
+Start Vibes with `mise run start`. In a second shell at the checkout root, point the commands below at the Vibes window. In Nushell, use `$env.HERDR_APP_HOME = ($env.PWD | path join app)`. In Bash or Zsh, use `export HERDR_APP_HOME="$PWD/app"`.
+
+Try the built-in preview or pass any two picture paths.
 
 ```sh
 ./daylight/daylight.py --demo

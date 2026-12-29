@@ -4,6 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import patch
 
 from waves import demo
 
@@ -37,6 +38,18 @@ class LakeTest(unittest.TestCase):
         for _ in demo.NAMES:
             current = apply(current, "down")
         self.assertEqual(current, first)
+
+    def test_covered_window_requests_one_frame_then_waits_for_underlay(self):
+        env = {"HERDR_APP_HOME": "/demo"}
+        app = SimpleNamespace(poll=lambda: None)
+        state = dict(layout="wave-under-2", tab="lake", errors=[], overlays=[])
+        waiting = json.dumps(state)
+        ready = json.dumps(dict(state, overlays=["under"]))
+        with patch.object(demo.time, "sleep"), patch.object(demo, "command") as command:
+            command.side_effect = [waiting, "", waiting, ready]
+            demo.wait_ready(env, app, state["layout"])
+        command.assert_any_call(env, "herdr-app", "shot", "/demo/ready.png")
+        self.assertEqual(command.call_count, 4)
 
     def test_bench_has_all_assets_and_no_toolbar(self):
         home, first = self.build(bench=True)
