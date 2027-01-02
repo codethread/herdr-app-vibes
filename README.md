@@ -1,6 +1,6 @@
 # Herdr app vibes
 
-Eleven experiments for Herdr on macOS. Review a patch alongside the
+Twelve experiments for Herdr on macOS. Review a patch alongside the
 agent that wrote it, follow the same code walkthrough in three viewers, or
 see how a moving lake looks behind a terminal.
 
@@ -14,11 +14,18 @@ mise run start
 Vibes keeps its layouts and settings in [app/](app/). **Both windows share
 Herdr Core spaces and terminals.** Closing a tab affects both windows.
 
-[Mac stats](#mac-stats) · [Space carousel](#space-carousel) · [GPT Live](#gpt-live) · [Git Review](#git-review)<br>
+[Markdown lab](#markdown-lab) · [Mac stats](#mac-stats) · [Space carousel](#space-carousel) · [GPT Live](#gpt-live) · [Git Review](#git-review)<br>
 [Herdr](#herdr-walkthrough) · [Neovim](#neovim-walkthrough) · [Zed](#zed-launcher)<br>
 [Sunset](#sunset) · [Daylight](#daylight) · [Kinetic](#kinetic) · [Lake at dusk](#lake-at-dusk)
 
 ## Workspace
+
+### Markdown lab
+
+Run `mise run markdown` for a separate Core and two live Neovim editors.
+Press **⌘2**, edit a heading, then **⌘⇧V** to read the unsaved buffer.
+Compare the fixed stack and native panes with **⌘1** and **⌘3**.
+[Try the three views](markdown/README.md).
 
 ### Mac stats
 
@@ -237,7 +244,7 @@ mise run check
 mise run start
 ```
 
-`mise run check` loads all nine mods. Run the JavaScript and Python suites
+`mise run check` loads all eleven mods. Run the JavaScript and Python suites
 from the checkout root.
 
 ```nu

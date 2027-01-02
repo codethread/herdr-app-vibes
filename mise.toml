@@ -17,4 +17,10 @@ run = [
   "herdr-app check motion/mods/kinetic",
   "herdr-app check waves/mods/ripple",
   "herdr-app check waves/mods/under",
+  "herdr-app check markdown/mods/folio",
+  "herdr-app check markdown/mods/reader",
 ]
+
+[tasks.markdown]
+description = "Compare three Markdown toggles in an isolated Herdr session"
+run = "python3 markdown/demo.py"
